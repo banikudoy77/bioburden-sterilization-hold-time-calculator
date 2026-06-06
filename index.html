@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Overkill Sterilization Calculator | F₀ = D₁₂₁ × Log Reduction</title>
+<meta name="description" content="Calculate F₀ and hold time for overkill moist heat sterilization. Based on F₀ = D₁₂₁ × log reduction equation. Free tool for pharmacists and microbiologists.">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f5f0e8;
+  --surface: #ede8df;
+  --surface2: #e4ddd2;
+  --border: #c8bfaf;
+  --border-dark: #a89880;
+  --ink: #1a1510;
+  --ink2: #3d3228;
+  --ink3: #6b5e52;
+  --ink4: #9a8c80;
+  --red: #c0392b;
+  --red-bg: #f9e8e6;
+  --green: #1e6b3c;
+  --green-bg: #e6f2eb;
+  --amber: #b45309;
+  --amber-bg: #fef3cd;
+  --mono: 'DM Mono', monospace;
+  --display: 'Syne', sans-serif;
+  --radius: 6px;
+}
+
+body {
+  font-family: var(--mono);
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  padding: 2rem 1rem 4rem;
+}
+
+.page { max-width: 700px; margin: 0 auto; }
+
+/* HEADER */
+.header { margin-bottom: 2.5rem; }
+.header-label { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--ink4); margin-bottom: 8px; }
+
+h1 { font-family: var(--display); font-size: clamp(1.6rem, 4vw, 2.3rem); font-weight: 800; line-height: 1.1; color: var(--ink); margin-bottom: 10px; }
+h1 span { color: var(--red); }
+
+.header-desc { font-size: 13px; color: var(--ink3); line-height: 1.7; max-width: 580px; }
+
+/* EQUATION BANNER */
+.eq-banner {
+  background: var(--ink);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.5rem;
+  margin-bottom: 2rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+}
+
+.eq-line {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: #5ddb8a;
+  line-height: 2;
+}
+
+.eq-label {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--ink4);
+  margin-bottom: 4px;
+  font-family: var(--mono);
+  grid-column: 1 / -1;
+}
+
+/* MODE TABS */
+.mode-tabs {
+  display: flex;
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 1.75rem;
+}
+
+.mode-tab {
+  flex: 1;
+  padding: 0.7rem 1rem;
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--surface);
+  color: var(--ink3);
+  border: none;
+  border-right: 1px solid var(--border);
+  transition: all 0.15s;
+  text-align: center;
+}
+
+.mode-tab:last-child { border-right: none; }
+.mode-tab.active { background: var(--ink); color: var(--bg); }
+.mode-tab:hover:not(.active) { background: var(--surface2); }
+
+/* SECTION TITLE */
+.section-title {
+  font-family: var(--display);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ink4);
+  margin-bottom: 0.85rem;
+}
+
+/* ORGANISM CARDS */
+.organism-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 8px;
+  margin-bottom: 1.5rem;
+}
+
+.organism-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  cursor: pointer;
+  background: var(--surface);
+  transition: all 0.15s;
+}
+
+.organism-card:hover { border-color: var(--border-dark); background: var(--surface2); }
+.organism-card.selected { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+
+.org-name { font-family: var(--display); font-size: 12px; font-weight: 700; margin-bottom: 4px; font-style: italic; }
+.org-vals { font-size: 10px; color: var(--ink4); line-height: 1.7; }
+.organism-card.selected .org-vals { color: #c8bfaf; }
+
+/* INPUT GRID */
+.input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.5rem; }
+.input-group { display: flex; flex-direction: column; gap: 5px; }
+.input-group.full { grid-column: 1 / -1; }
+
+.input-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink3); font-weight: 500; }
+.input-sublabel { font-size: 10px; color: var(--ink4); }
+
+.input-wrap {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius);
+  background: #fff;
+  overflow: hidden;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.input-wrap:focus-within { border-color: var(--ink); box-shadow: 0 0 0 2px rgba(26,21,16,0.1); }
+
+.input-wrap input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink);
+  padding: 0.65rem 0.85rem;
+  -moz-appearance: textfield;
+  appearance: textfield;
+  width: 100%;
+}
+
+.input-wrap input::-webkit-inner-spin-button,
+.input-wrap input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+.input-unit {
+  font-size: 11px;
+  color: var(--ink4);
+  padding: 0 0.75rem;
+  border-left: 1px solid var(--border);
+  white-space: nowrap;
+  background: var(--surface);
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+}
+
+/* SAL BUTTONS */
+.sal-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.sal-btn {
+  padding: 6px 14px;
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius);
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+  background: var(--surface);
+  color: var(--ink3);
+  transition: all 0.15s;
+}
+
+.sal-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.sal-btn:hover:not(.active) { background: var(--surface2); }
+
+/* DIVIDER */
+.divider { height: 1px; background: var(--border); margin: 1.5rem 0; }
+
+/* BUTTON */
+.calc-btn {
+  width: 100%;
+  padding: 1rem;
+  background: var(--red);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  margin-top: 0.5rem;
+  transition: background 0.15s;
+}
+
+.calc-btn:hover { background: #a93226; }
+
+/* ERROR */
+.error-box {
+  background: var(--red-bg);
+  border: 1px solid var(--red);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  font-size: 12px;
+  color: var(--red);
+  line-height: 1.6;
+  margin-top: 1rem;
+  display: none;
+}
+.error-box.show { display: block; }
+
+/* RESULT PANEL */
+.result-panel { margin-top: 1.75rem; border: 1px solid var(--border-dark); border-radius: var(--radius); overflow: hidden; display: none; }
+.result-panel.show { display: block; }
+
+.result-banner {
+  padding: 0.65rem 1.25rem;
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.result-banner.pass { background: var(--green); color: #fff; }
+.result-banner.warn { background: var(--amber); color: #fff; }
+
+.result-body { background: #fff; padding: 1.5rem 1.25rem; }
+
+/* F0 HIGHLIGHT */
+.f0-highlight {
+  background: var(--ink);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.f0-block { text-align: center; }
+.f0-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink4); margin-bottom: 4px; }
+.f0-val { font-family: var(--display); font-size: 2.5rem; font-weight: 800; color: #5ddb8a; line-height: 1; }
+.f0-unit { font-size: 12px; color: #9a8c80; margin-top: 3px; }
+.f0-arrow { font-size: 1.5rem; color: var(--ink4); }
+
+/* METRICS GRID */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 1.25rem;
+}
+
+.metric-box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  background: var(--surface);
+  text-align: center;
+}
+
+.metric-val { font-family: var(--display); font-size: 1.2rem; font-weight: 700; color: var(--ink); }
+.metric-lbl { font-size: 10px; color: var(--ink4); margin-top: 3px; letter-spacing: 0.5px; }
+
+/* BREAKDOWN TABLE */
+.breakdown { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 1.25rem; }
+.breakdown-title { background: var(--surface); padding: 0.5rem 1rem; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ink3); border-bottom: 1px solid var(--border); font-weight: 600; }
+.breakdown table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.breakdown td { padding: 0.55rem 1rem; border-bottom: 1px solid var(--border); color: var(--ink2); line-height: 1.5; }
+.breakdown td:first-child { color: var(--ink4); width: 55%; }
+.breakdown tr:last-child td { border-bottom: none; }
+.breakdown td strong { color: var(--ink); font-weight: 500; }
+.breakdown tr.highlight-row td { background: var(--green-bg); }
+.breakdown tr.highlight-row td strong { color: var(--green); }
+
+/* FORMULA BOX */
+.formula-block {
+  background: var(--ink);
+  color: #a8d5b5;
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+  font-size: 12px;
+  line-height: 2;
+}
+.formula-block .ftitle { color: var(--ink4); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px; }
+.formula-block .fline { color: #e8ddd0; }
+.formula-block .fresult { color: #5ddb8a; font-weight: 500; }
+
+/* WARN BOX */
+.warn-box { background: var(--amber-bg); border: 1px solid #d97706; border-radius: var(--radius); padding: 0.75rem 1rem; font-size: 12px; color: var(--amber); line-height: 1.6; margin-bottom: 1.25rem; display: none; }
+.warn-box.show { display: block; }
+
+/* FOOTER */
+.footer { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); font-size: 11px; color: var(--ink4); line-height: 1.9; text-align: center; }
+
+@media (max-width: 520px) {
+  .input-grid { grid-template-columns: 1fr; }
+  .metrics-grid { grid-template-columns: 1fr 1fr; }
+  .organism-grid { grid-template-columns: 1fr 1fr; }
+  .f0-highlight { gap: 1rem; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-label">Moist Heat · SAL 10⁻⁶ to 10⁻¹⁸ · F₀ Based</div>
+    <h1>Sterilization Hold Time<br><span>Overkill Calculator</span></h1>
+    <p class="header-desc">Enter your autoclave temperature, bioburden count, and D₁₂₁ value. The tool calculates F₀ and the required hold time using the overkill equation.</p>
+  </div>
+
+  <!-- EQUATION BANNER -->
+  <div class="eq-banner">
+    <div class="eq-label">Core equations used in this calculator</div>
+    <div class="eq-line">① F₀ = D₁₂₁ × log reduction</div>
+    <div class="eq-line">② log reduction = log₁₀(N₀) − log₁₀(SAL)</div>
+    <div class="eq-line">③ Hold time (t) = F₀ / L</div>
+    <div class="eq-line">④ L = 10^((T − 121) / z)</div>
+  </div>
+
+  <!-- MODE TABS -->
+  <div class="mode-tabs">
+    <button class="mode-tab active" onclick="switchMode('preset', this)">Reference Organisms</button>
+    <button class="mode-tab" onclick="switchMode('custom', this)">Custom D₁₂₁ Input</button>
+  </div>
+
+  <!-- PRESET MODE -->
+  <div id="mode-preset">
+    <div class="section-title">Select Reference Organism</div>
+    <div class="organism-grid" id="organismGrid"></div>
+  </div>
+
+  <!-- CUSTOM MODE -->
+  <div id="mode-custom" style="display:none;">
+    <div class="section-title">Enter Your D₁₂₁ Value</div>
+    <div class="input-grid">
+      <div class="input-group">
+        <div class="input-label">D₁₂₁ value</div>
+        <div class="input-sublabel">D-value at 121 °C</div>
+        <div class="input-wrap">
+          <input type="number" id="customD121" placeholder="1.5" min="0.001" step="0.001">
+          <span class="input-unit">min</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <div class="input-label">z-value</div>
+        <div class="input-sublabel">Default: 10 °C</div>
+        <div class="input-wrap">
+          <input type="number" id="customZ" placeholder="10" min="1" max="30" step="0.1">
+          <span class="input-unit">°C</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- COMMON INPUTS -->
+  <div class="section-title">Cycle & Bioburden Parameters</div>
+  <div class="input-grid">
+    <div class="input-group">
+      <div class="input-label">Sterilization temperature</div>
+      <div class="input-wrap">
+        <input type="number" id="inpTemp" placeholder="121" min="100" max="160" step="0.1">
+        <span class="input-unit">°C</span>
+      </div>
+    </div>
+    <div class="input-group">
+      <div class="input-label">Bioburden (N₀)</div>
+      <div class="input-sublabel">Organisms per item</div>
+      <div class="input-wrap">
+        <input type="number" id="inpBioburden" placeholder="1000" min="1" step="1">
+        <span class="input-unit">CFU</span>
+      </div>
+    </div>
+    <div class="input-group full">
+      <div class="input-label">Target SAL (Sterility Assurance Level)</div>
+      <div class="sal-row">
+        <button class="sal-btn active" onclick="setSAL(-6, this)">10⁻⁶</button>
+        <button class="sal-btn" onclick="setSAL(-10, this)">10⁻¹⁰</button>
+        <button class="sal-btn" onclick="setSAL(-12, this)">10⁻¹²</button>
+        <button class="sal-btn" onclick="setSAL(-15, this)">10⁻¹⁵</button>
+        <button class="sal-btn" onclick="setSAL(-18, this)">10⁻¹⁸</button>
+      </div>
+    </div>
+  </div>
+
+  <button class="calc-btn" onclick="calculate()">▶ Calculate F₀ &amp; Hold Time</button>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <!-- RESULT PANEL -->
+  <div class="result-panel" id="resultPanel">
+    <div class="result-banner pass" id="resultBanner">
+      <span>●</span><span id="bannerText">Result</span>
+    </div>
+    <div class="result-body">
+
+      <!-- F0 + HOLD TIME HIGHLIGHT -->
+      <div class="f0-highlight">
+        <div class="f0-block">
+          <div class="f0-label">F₀ value</div>
+          <div class="f0-val" id="rF0">—</div>
+          <div class="f0-unit">minutes at 121 °C</div>
+        </div>
+        <div class="f0-arrow">→</div>
+        <div class="f0-block">
+          <div class="f0-label">Hold time at T</div>
+          <div class="f0-val" id="rHoldTime" style="color:#58a6ff;">—</div>
+          <div class="f0-unit" id="rHoldUnit"></div>
+        </div>
+      </div>
+
+      <!-- METRICS -->
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-val" id="mLogRedux">—</div>
+          <div class="metric-lbl">Log reduction</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val" id="mLethal">—</div>
+          <div class="metric-lbl">Lethal rate (L)</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val" id="mD121">—</div>
+          <div class="metric-lbl">D₁₂₁ used (min)</div>
+        </div>
+      </div>
+
+      <div class="warn-box" id="warnBox"></div>
+
+      <!-- BREAKDOWN -->
+      <div class="breakdown">
+        <div class="breakdown-title">Step-by-step calculation</div>
+        <table id="breakdownTable"></table>
+      </div>
+
+      <!-- FORMULA -->
+      <div class="formula-block" id="formulaBlock"></div>
+
+    </div>
+  </div>
+
+  <div class="footer">
+    F₀ = D₁₂₁ × log reduction &nbsp;·&nbsp; log reduction = log₁₀(N₀ / SAL) &nbsp;·&nbsp; Hold time = F₀ / L &nbsp;·&nbsp; L = 10^((T−121)/z)<br>
+    Reference: USP &lt;1229&gt; · Ph. Eur. 5.1.1 · z = 10 °C · SAL options: 10⁻⁶, 10⁻¹⁰, 10⁻¹², 10⁻¹⁵, 10⁻¹⁸
+  </div>
+
+</div>
+
+<script>
+// ─── ORGANISM DATA — D values are D121 ──────────────────────────────────────
+const ORGANISMS = [
+  { id: 'bst',   name: 'G. stearothermophilus', aka: 'ATCC 7953 · Pharmacopoeial BI', D121: 1.5,  z: 10   },
+  { id: 'bsub',  name: 'B. subtilis',            aka: 'ATCC 9372',                     D121: 0.5,  z: 10   },
+  { id: 'cbot',  name: 'C. botulinum',            aka: 'Type A spores',                 D121: 0.21, z: 10   },
+  { id: 'bant',  name: 'B. anthracis',            aka: 'Anthrax spores',                D121: 0.30, z: 9.8  },
+  { id: 'bcere', name: 'B. cereus',               aka: 'Food pathogen',                 D121: 0.08, z: 9.5  },
+];
+
+let selectedOrg = ORGANISMS[0];
+let targetSAL   = -6;
+let currentMode = 'preset';
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+function init() {
+  const grid = document.getElementById('organismGrid');
+  ORGANISMS.forEach((org, i) => {
+    const card = document.createElement('div');
+    card.className = 'organism-card' + (i === 0 ? ' selected' : '');
+    card.id = 'org-' + org.id;
+    card.onclick = () => selectOrg(org);
+    card.innerHTML = `
+      <div class="org-name">${org.name}</div>
+      <div class="org-vals">D₁₂₁ = ${org.D121} min &nbsp;·&nbsp; z = ${org.z} °C<br>${org.aka}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function selectOrg(org) {
+  selectedOrg = org;
+  document.querySelectorAll('.organism-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('org-' + org.id).classList.add('selected');
+}
+
+function switchMode(mode, el) {
+  currentMode = mode;
+  document.getElementById('mode-preset').style.display = mode === 'preset' ? '' : 'none';
+  document.getElementById('mode-custom').style.display  = mode === 'custom'  ? '' : 'none';
+  document.querySelectorAll('.mode-tab').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function setSAL(val, el) {
+  targetSAL = val;
+  document.querySelectorAll('.sal-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ─── FORMAT TIME ─────────────────────────────────────────────────────────────
+function formatTime(min) {
+  if (min < 1/60)  return { val: (min * 3600).toFixed(2), unit: 'seconds' };
+  if (min < 1)     return { val: (min * 60).toFixed(2),   unit: 'seconds' };
+  if (min < 60)    return { val: min.toFixed(3),           unit: 'minutes' };
+  const h = Math.floor(min / 60);
+  const m = (min % 60).toFixed(2);
+  return { val: h + ' h ' + m + ' m', unit: 'hours : minutes' };
+}
+
+// ─── MAIN CALCULATION ────────────────────────────────────────────────────────
+function calculate() {
+  const errBox = document.getElementById('errorBox');
+  errBox.classList.remove('show');
+
+  // --- Get inputs ---
+  const T  = parseFloat(document.getElementById('inpTemp').value);
+  const N0 = parseFloat(document.getElementById('inpBioburden').value);
+
+  let D121, z, orgName;
+
+  if (currentMode === 'preset') {
+    D121    = selectedOrg.D121;
+    z       = selectedOrg.z;
+    orgName = selectedOrg.name;
+  } else {
+    D121    = parseFloat(document.getElementById('customD121').value);
+    z       = parseFloat(document.getElementById('customZ').value) || 10;
+    orgName = 'Custom organism';
+  }
+
+  // --- Validate ---
+  if (isNaN(T)   || T   < 100 || T > 160) { showErr('Enter a valid sterilization temperature between 100 °C and 160 °C.'); return; }
+  if (isNaN(N0)  || N0  < 1)              { showErr('Enter a valid bioburden count (minimum 1 CFU).'); return; }
+  if (isNaN(D121)|| D121 <= 0)            { showErr('Enter a valid D₁₂₁ value (must be greater than 0).'); return; }
+
+  // ── STEP 1: Log reduction = log₁₀(N₀) − log₁₀(SAL)
+  //            = log₁₀(N₀) − targetSAL  (targetSAL is already negative)
+  const logN0       = Math.log10(N0);
+  const logSAL      = targetSAL;                      // e.g. -12
+  const logReduction = logN0 - logSAL;                // e.g. 3 − (−12) = 15
+
+  // ── STEP 2: F₀ = D₁₂₁ × log reduction
+  const F0 = D121 * logReduction;
+
+  // ── STEP 3: Lethal rate L = 10^((T − 121) / z)
+  const L = Math.pow(10, (T - 121) / z);
+
+  // ── STEP 4: Hold time t = F₀ / L
+  const t = F0 / L;
+
+  const ft = formatTime(t);
+
+  // ── Display ──────────────────────────────────────────────────────────────
+  document.getElementById('rF0').textContent       = F0.toFixed(3);
+  document.getElementById('rHoldTime').textContent = ft.val;
+  document.getElementById('rHoldUnit').textContent  = ft.unit;
+  document.getElementById('mLogRedux').textContent  = logReduction.toFixed(2);
+  document.getElementById('mLethal').textContent    = L.toFixed(4);
+  document.getElementById('mD121').textContent      = D121;
+
+  // Banner
+  const banner = document.getElementById('resultBanner');
+  const bannerTxt = document.getElementById('bannerText');
+  banner.className = 'result-banner';
+  if (t < 0.5 || T < 110) {
+    banner.classList.add('warn');
+    bannerTxt.textContent = '⚠ Verify cycle with biological indicators';
+  } else {
+    banner.classList.add('pass');
+    bannerTxt.textContent = '✓ Overkill cycle · SAL 10' + targetSAL + ' · F₀ = ' + F0.toFixed(3) + ' min';
+  }
+
+  // Warn box
+  const warnBox = document.getElementById('warnBox');
+  warnBox.classList.remove('show');
+  if (t < 0.5) {
+    warnBox.textContent = '⚠ Hold time is very short. Ensure equipment can accurately deliver and verify this cycle. Always validate with biological indicators.';
+    warnBox.classList.add('show');
+  } else if (T > 145) {
+    warnBox.textContent = '⚠ Temperature exceeds typical autoclave range. Confirm equipment specifications before use.';
+    warnBox.classList.add('show');
+  }
+
+  // Breakdown table
+  const salDisplay  = '10^(' + targetSAL + ')';
+  const Lexp        = ((T - 121) / z).toFixed(4);
+
+  const rows = [
+    ['Organism / Source',                                            `<strong>${orgName}</strong>`,                              false],
+    ['D₁₂₁ (D-value at 121 °C)',                                   `<strong>${D121} min</strong>`,                             false],
+    ['z-value',                                                      `<strong>${z} °C</strong>`,                                false],
+    ['Bioburden — N₀',                                              `<strong>${N0.toLocaleString()} CFU/item</strong>`,         false],
+    ['log₁₀(N₀)',                                                   `<strong>${logN0.toFixed(4)}</strong>`,                    false],
+    ['Target SAL',                                                   `<strong>${salDisplay}</strong>`,                          false],
+    ['log₁₀(SAL)',                                                   `<strong>${logSAL}</strong>`,                              false],
+    ['Log reduction = log₁₀(N₀) − log₁₀(SAL)',                     `<strong>${logReduction.toFixed(4)} log cycles</strong>`,  false],
+    ['F₀ = D₁₂₁ × log reduction',                                  `<strong>${F0.toFixed(4)} minutes</strong>`,               true ],
+    ['Sterilization temperature (T)',                                `<strong>${T} °C</strong>`,                               false],
+    ['Lethal rate — L = 10^((T−121)/z)',                            `<strong>${L.toFixed(6)}</strong>`,                       false],
+    ['Hold time = F₀ / L',                                          `<strong>${t.toFixed(4)} min → ${ft.val} ${ft.unit}</strong>`, true],
+  ];
+
+  const tbody = document.getElementById('breakdownTable');
+  tbody.innerHTML = rows.map(([a, b, hl]) =>
+    `<tr${hl ? ' class="highlight-row"' : ''}><td>${a}</td><td>${b}</td></tr>`
+  ).join('');
+
+  // Formula block
+  document.getElementById('formulaBlock').innerHTML = `
+    <div class="ftitle">Calculation — step by step</div>
+    <div class="fline">① log reduction = log₁₀(${N0}) − (${logSAL}) = ${logN0.toFixed(4)} + ${Math.abs(logSAL)} = ${logReduction.toFixed(4)}</div>
+    <div class="fline">② F₀ = D₁₂₁ × log reduction = ${D121} × ${logReduction.toFixed(4)} = ${F0.toFixed(4)} min</div>
+    <div class="fline">③ L = 10^((${T}−121)/${z}) = 10^(${Lexp}) = ${L.toFixed(6)}</div>
+    <div class="fresult">④ Hold time = F₀ / L = ${F0.toFixed(4)} / ${L.toFixed(6)} = ${t.toFixed(4)} min</div>
+  `;
+
+  document.getElementById('resultPanel').classList.add('show');
+  document.getElementById('resultPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function showErr(msg) {
+  const e = document.getElementById('errorBox');
+  e.textContent = '⚠ ' + msg;
+  e.classList.add('show');
+}
+
+init();
+</script>
+</body>
+</html>
